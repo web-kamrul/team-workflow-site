@@ -136,8 +136,8 @@ async function start() {
 		<div class="who"><div class="dot">${esc(name[0].toUpperCase())}</div><div><b>${esc(name)}</b><small>${esc(prof.email)} · ${esc(roleText)}</small></div></div>
 		<ul class="can">
 			<li>See projects, steps, deadlines, team and notes</li>
-			<li>Mark your steps done, add notes, assign unassigned steps</li>
-			<li class="no">Cannot delete anything, see site passwords, or change locked fields</li>
+			<li>Create projects, add, edit, move and remove steps, add notes, mark steps done</li>
+			<li class="no">Cannot delete projects or companies, see site passwords, reassign steps or change locked links (these need the PIN)</li>
 		</ul>
 		${redirect ? `<p class="meta">Returns to: ${esc(redirect)}</p>` : ''}
 		<div class="row"><button class="btn" id="deny">Deny</button><button class="btn btn-primary" id="allow">Allow</button></div>
