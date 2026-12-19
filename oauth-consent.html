@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Connect Claude · Team Workflow</title>
+<link rel="icon" type="image/png" href="https://bigboymediagroup.com/wp-content/uploads/2026/09/letter-t.png">
+<meta name="theme-color" content="#3355D6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem("wf-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t;}catch(e){}</script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+	--bg:#F2F4F7;--surface:#fff;--line:#E3E7EE;--ink:#1A2233;--ink-2:#4A5568;--ink-3:#8290A5;
+	--accent:#3355D6;--accent-h:#2A48BD;--accent-soft:#E8EDFD;--ok:#16865A;--ok-soft:#E3F4EC;
+	--danger:#B42318;--danger-soft:#FEF3F2;--hover:#F8F9FB;
+	--shadow:0 1px 2px rgba(16,24,40,.05),0 4px 14px rgba(16,24,40,.06);
+	--font:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:light;
+}
+html[data-theme="dark"]{
+	--bg:#0D121A;--surface:#151C27;--line:#2A3444;--ink:#E8EDF4;--ink-2:#AAB5C5;--ink-3:#77849A;
+	--accent:#6E8DFF;--accent-h:#8AA3FF;--accent-soft:rgba(110,141,255,.16);--ok:#3FBF8A;--ok-soft:rgba(63,191,138,.14);
+	--danger:#F97066;--danger-soft:rgba(249,112,102,.12);--hover:#1A2230;color-scheme:dark;
+}
+
+/* ===================== Layout ===================== */
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font)}
+.card{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:28px}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:18px;font-weight:600}
+.brand img{width:32px;height:32px;border-radius:8px}
+h1{font-size:20px;margin:0 0 6px}
+.sub{color:var(--ink-2);margin:0 0 18px}
+.who{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:16px}
+.dot{width:34px;height:34px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700}
+.who small{display:block;color:var(--ink-3)}
+ul.can{margin:0 0 18px;padding:0;list-style:none}
+ul.can li{padding:6px 0 6px 26px;position:relative;color:var(--ink-2)}
+ul.can li::before{content:"✓";position:absolute;left:4px;color:var(--ok);font-weight:700}
+ul.can li.no::before{content:"✕";color:var(--danger)}
+.meta{font-size:12px;color:var(--ink-3);word-break:break-all;margin:0 0 18px}
+
+/* ===================== Controls ===================== */
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;font-weight:500;margin-bottom:4px;color:var(--ink-2)}
+.field input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit}
+.field input:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.row{display:flex;gap:10px}
+.btn{flex:1;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 15px var(--font);cursor:pointer}
+.btn:hover{background:var(--hover)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-h)}
+.btn:disabled{opacity:.6;cursor:default}
+.link{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:0;margin-top:14px}
+.msg{margin-top:12px;font-size:14px;min-height:20px}
+.msg.err{color:var(--danger)}
+.msg.ok{color:var(--ok)}
+.spinner{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:30px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<main class="card" id="app"><div class="spinner"></div></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ===================== Settings ===================== */
+const SUPABASE_URL = 'https://ffehrghwbzmdxljcbbmy.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_idDIb9hobaU1Glzout48ag_Ae0yMKzF'; // publishable key (public, same as index.html)
+const APP_URL = location.origin + location.pathname.replace(/[^/]*$/, '');
+
+/* ===================== Helpers ===================== */
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const app = document.getElementById('app');
+const authId = new URLSearchParams(location.search).get('authorization_id');
+const BRAND = '<div class="brand"><img src="https://bigboymediagroup.com/wp-content/uploads/2026/09/letter-t.png" alt=""> Team Workflow</div>';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const show = html => { app.innerHTML = BRAND + html; };
+const msg = (text, cls) => { const m = document.getElementById('msg'); if (m) { m.textContent = text; m.className = 'msg ' + (cls || ''); } };
+const problem = (title, text) => show(`<h1>${esc(title)}</h1><p class="sub">${esc(text)}</p><a class="link" href="${esc(APP_URL)}">Open Team Workflow</a>`);
+
+/* ===================== Sign in ===================== */
+function showLogin() {
+	show(`<h1>Sign in to connect Claude</h1>
+		<p class="sub">Use the same email and password you use for Team Workflow.</p>
+		<form id="login">
+			<div class="field"><label for="em">Email</label><input id="em" type="email" autocomplete="email" required></div>
+			<div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div>
+			<button class="btn btn-primary" style="width:100%" id="go">Sign in</button>
+			<div class="msg" id="msg"></div>
+		</form>`);
+	document.getElementById('login').addEventListener('submit', async e => {
+		e.preventDefault();
+		const btn = document.getElementById('go'); btn.disabled = true; msg('Signing in…');
+		const { error } = await sb.auth.signInWithPassword({
+			email: document.getElementById('em').value.trim(),
+			password: document.getElementById('pw').value,
+		});
+		btn.disabled = false;
+		if (error) { msg(/invalid/i.test(error.message) ? 'Wrong email or password.' : error.message, 'err'); return; }
+		start();
+	});
+}
+
+/* ===================== Consent ===================== */
+async function start() {
+	if (!authId) { problem('Link is incomplete', 'This page is opened by Claude while connecting. Start again from Claude.'); return; }
+
+	const { data: { session } } = await sb.auth.getSession();
+	if (!session) { showLogin(); return; }
+
+	const { data: prof } = await sb.from('profiles').select('full_name,email,role').eq('id', session.user.id).maybeSingle();
+	if (!prof) { problem('Account not ready', 'Your account is not set up in Team Workflow yet. Ask the owner.'); return; }
+
+	if (prof.role === 'client') {
+		await sb.auth.oauth.denyAuthorization(authId).catch(() => {});
+		problem('Not available for client accounts', 'The Claude connector is only for the team. You can still see your projects in Team Workflow.');
+		return;
+	}
+
+	const { data, error } = await sb.auth.oauth.getAuthorizationDetails(authId);
+	if (error) { problem('Could not continue', error.message + ' Start again from Claude.'); return; }
+	// Already approved earlier: Supabase sends us straight back to Claude.
+	if (data && !data.authorization_id && data.redirect_url) { location.href = data.redirect_url; return; }
+
+	const clientName = data?.client?.name || data?.client?.client_name || data?.client_name || 'Claude';
+	const redirect = data?.redirect_uri || data?.client?.redirect_uri || '';
+	const name = (prof.full_name || '').trim() || prof.email.split('@')[0];
+	const roleText = { owner: 'Owner', manager: 'Manager', member: 'Team member' }[prof.role] || prof.role;
+
+	show(`<h1>${esc(clientName)} wants to connect</h1>
+		<p class="sub">${esc(clientName)} will work in Team Workflow as you, with exactly the same permissions you have in the app.</p>
+		<div class="who"><div class="dot">${esc(name[0].toUpperCase())}</div><div><b>${esc(name)}</b><small>${esc(prof.email)} · ${esc(roleText)}</small></div></div>
+		<ul class="can">
+			<li>See projects, steps, deadlines, team and notes</li>
+			<li>Mark your steps done, add notes, assign unassigned steps</li>
+			<li class="no">Cannot delete anything, see site passwords, or change locked fields</li>
+		</ul>
+		${redirect ? `<p class="meta">Returns to: ${esc(redirect)}</p>` : ''}
+		<div class="row"><button class="btn" id="deny">Deny</button><button class="btn btn-primary" id="allow">Allow</button></div>
+		<div class="msg" id="msg"></div>
+		<button class="link" id="out">Not you? Sign out</button>`);
+
+	document.getElementById('allow').onclick = () => decide(true);
+	document.getElementById('deny').onclick = () => decide(false);
+	document.getElementById('out').onclick = async () => { await sb.auth.signOut(); showLogin(); };
+}
+
+async function decide(allow) {
+	document.querySelectorAll('.btn').forEach(b => b.disabled = true);
+	msg(allow ? 'Connecting…' : 'Cancelling…');
+	const { data, error } = allow
+		? await sb.auth.oauth.approveAuthorization(authId)
+		: await sb.auth.oauth.denyAuthorization(authId);
+	if (error) { msg(error.message, 'err'); document.querySelectorAll('.btn').forEach(b => b.disabled = false); return; }
+	msg(allow ? 'Connected. Returning to Claude…' : 'Cancelled. Returning to Claude…', 'ok');
+	if (data?.redirect_url) location.href = data.redirect_url;
+}
+
+start().catch(e => problem('Something went wrong', e.message || String(e)));
+</script>
+</body>
+</html>
